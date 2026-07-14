@@ -1,0 +1,18 @@
+TITLE: 
+URL: https://dibd-bhashini.gitbook.io/bhashini-apis/appendix.md
+
+```
+> For the complete documentation index, see [llms.txt](https://dibd-bhashini.gitbook.io/bhashini-apis/llms.txt). Markdown versions of documentation pages are available by appending `.md` to page URLs; this page is available as [Markdown](https://dibd-bhashini.gitbook.io/bhashini-apis/appendix.md).
+
+# Appendix
+
+### Full Forms <a href="#full-forms" id="full-forms"></a>
+
+ULCA: Universal Language Contribution APIs
+
+ASR: Automatic Speech Recognition
+
+NMT: Neural Machine Translation
+
+TTS: Text to Speech
+```

@@ -1,0 +1,11 @@
+TITLE: 
+URL: https://dibd-bhashini.gitbook.io/bhashini-apis/transliteration-compute-call.md
+
+```
+> For the complete documentation index, see [llms.txt](https://dibd-bhashini.gitbook.io/bhashini-apis/llms.txt). Markdown versions of documentation pages are available by appending `.md` to page URLs; this page is available as [Markdown](https://dibd-bhashini.gitbook.io/bhashini-apis/transliteration-compute-call.md).
+
+# Transliteration Compute Call
+
+- [Request Payload](https://dibd-bhashini.gitbook.io/bhashini-apis/transliteration-compute-call/request-payload.md): This sub-page helps the integrator to understand various different types of request payload based on the individual task or combination of tasks in that sequence that integrator wants to do.
+- [Response Payload](https://dibd-bhashini.gitbook.io/bhashini-apis/transliteration-compute-call/response-payload.md): This sub-page lets the integrator to actually be able to obtain the inference response with the output of individual tasks or tasks sequence in the order requested by the integrator.
+```

@@ -1,24 +1,25 @@
 import os
 import sys
+import json
 import argparse
 from dotenv import load_dotenv
 from langchain_chroma import Chroma
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_core.runnables import RunnablePassthrough
 from langchain_core.output_parsers import StrOutputParser
+from langchain_core.documents import Document
 
 # Load environment variables
 load_dotenv()
 
-def get_embeddings():
+def get_embeddings(force_local=True):
     """
     Get embedding model matching the configuration used during ingestion.
     """
     openai_key = os.getenv("OPENAI_API_KEY")
-    if not openai_key or openai_key == "your_openai_api_key_here":
+    if force_local or not openai_key or openai_key == "your_openai_api_key_here":
         from langchain_community.embeddings import HuggingFaceEmbeddings
         return HuggingFaceEmbeddings(
-            model_name="all-MiniLM-L6-v2",
+            model_name="paraphrase-multilingual-MiniLM-L12-v2",
             model_kwargs={'device': 'cpu'}
         )
     else:
@@ -60,8 +61,14 @@ def format_docs(docs):
     for i, doc in enumerate(docs):
         topic = doc.metadata.get("topic", "General")
         sources = doc.metadata.get("source", "Unknown")
+        headers = []
+        for h in ["Header 1", "Header 2", "Header 3"]:
+            if h in doc.metadata:
+                headers.append(doc.metadata[h])
+        header_str = " > ".join(headers) if headers else "No Headers"
+        
         content = doc.page_content.strip()
-        formatted.append(f"--- Document segment {i+1} (Topic: {topic} | Pages: {sources}) ---\n{content}")
+        formatted.append(f"--- Document {i+1} (Topic: {topic} | Path: {header_str} | Pages: {sources}) ---\n{content}")
     return "\n\n".join(formatted)
 
 def print_sources(docs):
@@ -88,16 +95,33 @@ def main():
     args = parser.parse_args()
 
     # Check vector database directory
-    db_dir = "./chroma_db"
+    db_dir = "./chroma_db_v2"
     if not os.path.exists(db_dir) or not os.listdir(db_dir):
         print(f"Error: Vector store directory '{db_dir}' is empty or does not exist.")
         print("Please run 'python ingest.py' first to build the database.")
         sys.exit(1)
 
+    parent_docs_path = "parent_docs.json"
+    if not os.path.exists(parent_docs_path):
+        print(f"Error: '{parent_docs_path}' is missing. Please run 'python ingest.py'.")
+        sys.exit(1)
+        
+    with open(parent_docs_path, "r", encoding="utf-8") as f:
+        parent_docs = json.load(f)
+
     # Initialize Embeddings and Vector Store
     embeddings = get_embeddings()
     vectorstore = Chroma(persist_directory=db_dir, embedding_function=embeddings)
-    retriever = vectorstore.as_retriever(search_kwargs={"k": 4})
+    retriever = vectorstore.as_retriever(search_kwargs={"k": 15}) # Fetch more for re-ranking
+
+    # Initialize CrossEncoder
+    print("--> Loading CrossEncoder for re-ranking...")
+    try:
+        from sentence_transformers import CrossEncoder
+        cross_encoder = CrossEncoder('cross-encoder/ms-marco-MiniLM-L-6-v2', max_length=512)
+    except ImportError:
+        print("Warning: sentence-transformers not found. Re-ranking will be skipped.")
+        cross_encoder = None
 
     # Get LLM
     llm = get_llm(use_ollama=args.ollama, ollama_model=args.model)
@@ -121,8 +145,36 @@ Answer:"""
 
     # Build chain
     def retrieve_and_format(query_input):
-        docs = retriever.get_relevant_documents(query_input)
-        return docs, format_docs(docs)
+        child_docs = retriever.get_relevant_documents(query_input)
+        
+        if cross_encoder and child_docs:
+            pairs = [[query_input, doc.page_content] for doc in child_docs]
+            scores = cross_encoder.predict(pairs)
+            scored_docs = zip(scores, child_docs)
+            sorted_docs = sorted(scored_docs, key=lambda x: x[0], reverse=True)
+            child_docs = [doc for score, doc in sorted_docs[:5]] # Keep top 5
+        else:
+            child_docs = child_docs[:5]
+            
+        # Fetch parent documents
+        parent_docs_retrieved = []
+        seen_parents = set()
+        
+        for doc in child_docs:
+            parent_id = doc.metadata.get("parent_id")
+            if parent_id and parent_id not in seen_parents and parent_id in parent_docs:
+                p_doc_data = parent_docs[parent_id]
+                parent_doc = Document(
+                    page_content=p_doc_data["page_content"],
+                    metadata=p_doc_data["metadata"]
+                )
+                parent_docs_retrieved.append(parent_doc)
+                seen_parents.add(parent_id)
+            elif not parent_id:
+                # Fallback if no parent_id
+                parent_docs_retrieved.append(doc)
+                
+        return parent_docs_retrieved, format_docs(parent_docs_retrieved)
 
     chain = (
         {"context": lambda x: x["context_str"], "chat_history": lambda x: x["chat_history"], "input": lambda x: x["input"]}

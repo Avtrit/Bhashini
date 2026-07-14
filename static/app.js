@@ -1,4 +1,23 @@
 document.addEventListener("DOMContentLoaded", () => {
+    // ========== WIDGET TOGGLE LOGIC ==========
+    const widgetFab = document.getElementById("widget-fab");
+    const widgetPanel = document.getElementById("widget-panel");
+    const widgetCloseBtn = document.getElementById("widget-close-btn");
+
+    function openWidget() {
+        widgetPanel.classList.add("open");
+        widgetFab.classList.add("hidden");
+    }
+
+    function closeWidget() {
+        widgetPanel.classList.remove("open");
+        widgetFab.classList.remove("hidden");
+    }
+
+    widgetFab.addEventListener("click", openWidget);
+    widgetCloseBtn.addEventListener("click", closeWidget);
+
+    // ========== EXISTING DOM ELEMENTS ==========
     // DOM Elements
     const sidebar = document.getElementById("sidebar-container");
     const menuToggle = document.getElementById("menu-toggle");
@@ -110,7 +129,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (confirm("Are you sure you want to clear chat history?")) {
             chatMessages.innerHTML = "";
             chatHistory = [];
-            welcomeContainer.style.display = "flex";
+            welcomeContainer.style.display = "block";
         }
     });
 
@@ -131,31 +150,31 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // 3. Core Logic for message submission and response rendering
-    async function submitMessage(messageText) {
-        // Clear input field and reset height
+        async function submitMessage(messageText) {
         userInput.value = "";
         userInput.style.height = "auto";
-        
-        // Hide welcome screen
         welcomeContainer.style.display = "none";
 
-        // Append user message to view and history state
         appendMessage("user", messageText);
         chatHistory.push({ role: "user", content: messageText });
 
-        // Show loading bubble
         showLoader(true);
+        let assistantBubble = appendMessage("assistant", "<span class='streaming-cursor'></span>", []);
+        let assistantTextContainer = assistantBubble.querySelector('.message-text');
+        
+        let fullAnswer = "";
 
         try {
-            // Retrieve current configurations
             const payload = {
                 message: messageText,
-                history: chatHistory.slice(-10), // Limit history context
+                history: chatHistory.slice(-10),
                 provider: providerSelect.value,
                 model: modelInput.value.trim() || null,
                 k: parseInt(kSlider.value),
                 temperature: parseFloat(tempSlider.value)
             };
+
+            showLoader(false); // hide main loader since we are streaming now
 
             const response = await fetch("/api/chat", {
                 method: "POST",
@@ -164,23 +183,113 @@ document.addEventListener("DOMContentLoaded", () => {
             });
 
             if (!response.ok) {
-                const errData = await response.json();
+                const errData = await response.json().catch(() => ({}));
                 throw new Error(errData.detail || "Server error occurred");
             }
 
-            const data = await response.json();
-            
-            // Append assistant response
-            appendMessage("assistant", data.answer, data.sources);
-            chatHistory.push({ role: "assistant", content: data.answer });
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder("utf-8");
+            let buffer = "";
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split("\n\n");
+                
+                // Keep the last incomplete block in the buffer
+                buffer = lines.pop();
+                
+                for (const block of lines) {
+                    const line = block.trim();
+                    if (line.startsWith("data: ")) {
+                        const jsonStr = line.replace("data: ", "").trim();
+                        if (!jsonStr) continue;
+                        try {
+                            const data = JSON.parse(jsonStr);
+                            if (data.error) {
+                                throw new Error(data.error);
+                            }
+                            if (data.sources) {
+                                renderSources(assistantBubble, data.sources);
+                            }
+                            if (data.chunk !== undefined) {
+                                fullAnswer += data.chunk;
+                                assistantTextContainer.innerHTML = parseMarkdown(fullAnswer) + "<span class='streaming-cursor'></span>";
+                                scrollToBottom();
+                            }
+                            if (data.answer !== undefined) {
+                                // Fast path exact match
+                                fullAnswer = data.answer;
+                                assistantTextContainer.innerHTML = parseMarkdown(fullAnswer);
+                                scrollToBottom();
+                            }
+                        } catch (e) {
+                            console.error("Error parsing SSE data:", e, "Payload:", jsonStr);
+                        }
+                    }
+                }
+            }
+
+            // Remove cursor at end
+            assistantTextContainer.innerHTML = parseMarkdown(fullAnswer);
+            chatHistory.push({ role: "assistant", content: fullAnswer });
 
         } catch (err) {
             console.error("Chat Error:", err);
+            assistantBubble.remove();
             appendError(err.message || "Failed to contact the chatbot server.");
-        } finally {
             showLoader(false);
         }
     }
+
+    function renderSources(bubble, sources) {
+        if (!sources || sources.length === 0) return;
+        const accordionId = `accordion-${Date.now()}`;
+        let contentHtml = `
+            <div class="sources-card" id="${accordionId}">
+                <div class="sources-header" onclick="document.getElementById('${accordionId}').classList.toggle('open')">
+                    <span class="sources-title">
+                        <i class="fa-solid fa-receipt"></i> Retrieved Sources (${sources.length} chunks used)
+                    </span>
+                    <i class="fa-solid fa-chevron-down sources-icon"></i>
+                </div>
+                <div class="sources-content" style="display: none;">
+        `;
+        sources.forEach(src => {
+            contentHtml += `
+                <div class="source-item">
+                    <div class="source-meta">
+                        <span class="source-topic"><i class="fa-solid fa-folder-open"></i> ${escapeHtml(src.topic)}</span>
+                        <span class="source-pages"><i class="fa-solid fa-file-lines"></i> ${escapeHtml(src.source)}</span>
+                    </div>
+                    <div class="source-snippet">${escapeHtml(src.content)}</div>
+                </div>
+            `;
+        });
+        contentHtml += `</div></div>`;
+        
+        let msgContent = bubble.querySelector('.message-content');
+        msgContent.insertAdjacentHTML('beforeend', contentHtml);
+        
+        // Add click listener to newly injected source header manually
+        const header = bubble.querySelector('.sources-header');
+        const content = bubble.querySelector('.sources-content');
+        header.onclick = function() {
+            const card = document.getElementById(accordionId);
+            card.classList.toggle('open');
+            content.style.display = card.classList.contains('open') ? 'block' : 'none';
+            if (card.classList.contains('open')) {
+                const icon = header.querySelector('.sources-icon');
+                icon.style.transform = 'rotate(180deg)';
+            } else {
+                const headerIcon = header.querySelector('.sources-icon');
+                headerIcon.style.transform = 'none';
+            }
+        };
+    }
+
 
     // Loader visibility toggler
     function showLoader(show) {
@@ -199,13 +308,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Append standard User or Assistant message
-    function appendMessage(role, text, sources = []) {
+        function appendMessage(role, text, sources = []) {
         const bubble = document.createElement("div");
         bubble.className = `message-bubble ${role}-message`;
         
         const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        const avatarIcon = role === "user" ? '<i class="fa-solid fa-user"></i>' : '<i class="fa-solid fa-robot"></i>';
-        const senderName = role === "user" ? "You" : "Bhashini Assistant";
+        const avatarIcon = role === "user" ? '<i class="fa-solid fa-user"></i>' : '<img src="/static/avtrit_avatar.png" style="width: 28px; height: 28px; border-radius: 4px; object-fit: cover;">';
+        const senderName = role === "user" ? "You" : "Avtrit";
         
         let contentHtml = `
             <div class="avatar">${avatarIcon}</div>
@@ -215,42 +324,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <span class="timestamp">${timestamp}</span>
                 </div>
                 <div class="message-text">
-                    ${parseMarkdown(text)}
-        `;
-
-        // Render sources accordion drawer if there are sources
-        if (role === "assistant" && sources && sources.length > 0) {
-            const accordionId = `accordion-${Date.now()}`;
-            contentHtml += `
-                <div class="sources-card" id="${accordionId}">
-                    <div class="sources-header" onclick="document.getElementById('${accordionId}').classList.toggle('open')">
-                        <span class="sources-title">
-                            <i class="fa-solid fa-receipt"></i> Retrieved Sources (${sources.length} chunks used)
-                        </span>
-                        <i class="fa-solid fa-chevron-down sources-icon"></i>
-                    </div>
-                    <div class="sources-content">
-            `;
-            
-            sources.forEach(src => {
-                contentHtml += `
-                    <div class="source-item">
-                        <div class="source-meta">
-                            <span class="source-topic"><i class="fa-solid fa-folder-open"></i> ${escapeHtml(src.topic)}</span>
-                            <span class="source-pages"><i class="fa-solid fa-file-lines"></i> ${escapeHtml(src.source)}</span>
-                        </div>
-                        <div class="source-snippet">${escapeHtml(src.content)}</div>
-                    </div>
-                `;
-            });
-
-            contentHtml += `
-                    </div>
-                </div>
-            `;
-        }
-
-        contentHtml += `
+                    ${text === "<span class='streaming-cursor'></span>" ? text : parseMarkdown(text)}
                 </div>
             </div>
         `;
@@ -258,6 +332,13 @@ document.addEventListener("DOMContentLoaded", () => {
         bubble.innerHTML = contentHtml;
         chatMessages.appendChild(bubble);
         scrollToBottom();
+        
+        // Render sources if passed immediately (fast-path compatibility)
+        if (role === "assistant" && sources && sources.length > 0) {
+            renderSources(bubble, sources);
+        }
+        
+        return bubble;
     }
 
     // Append Error alert

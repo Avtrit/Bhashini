@@ -1,0 +1,39 @@
+TITLE: Response Payload | Bhashini APIs
+URL: https://dibd-bhashini.gitbook.io/bhashini-apis/audio-language-detection-compute-call/response-payload#audio-language-detection-response
+
+For the complete documentation index, see llms.txt. This page is also available as Markdown.
+
+Complete Payload
+Audio Language Detection response
+```
+{
+    "pipelineResponse": [
+        {
+            "taskType": "audio-lang-detection",
+            "config": null,
+            "output": [
+                {
+                    "audio": {
+                        "audioContent": "INPUT_AUDIO_CONTENT",
+                        "audioUri": null
+                    },
+                    "langPrediction": [
+                        {
+                            "langCode": "LANGUAGE_CODE",
+                            "scriptCode": null,
+                            "langScore": null
+                        }
+                    ]
+                }
+            ],
+            "audio": null
+        }
+    ]
+}
+```
+
+The above JSON Response shows the output of the Audio language detection task requested by the integrator in that order.
+
+PreviousRequest PayloadNextText Language Detection Compute Call
+
+Last updated 1 year ago

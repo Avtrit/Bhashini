@@ -1,0 +1,38 @@
+TITLE: 
+URL: https://dibd-bhashini.gitbook.io/bhashini-apis/speaker-diarization-compute-call/response-payload.md
+
+```
+> For the complete documentation index, see [llms.txt](https://dibd-bhashini.gitbook.io/bhashini-apis/llms.txt). Markdown versions of documentation pages are available by appending `.md` to page URLs; this page is available as [Markdown](https://dibd-bhashini.gitbook.io/bhashini-apis/speaker-diarization-compute-call/response-payload.md).
+
+# Response Payload
+
+**Complete payload**
+
+<details>
+
+<summary>Speaker Diarization response</summary>
+
+```json
+{
+    "taskType": "speaker-diarization",
+    "output": [
+        {
+            "speaker_labels": [
+                {
+                    "speaker1": [
+                        {
+                            "start_time": 5.44,
+                            "duration": 1.58
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
+```
+
+</details>
+
+The above JSON Response shows the output of the Speaker Diarization task requested by the integrator in that order.&#x20;
+```

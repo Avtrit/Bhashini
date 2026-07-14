@@ -1,0 +1,15 @@
+TITLE: 
+URL: https://dibd-bhashini.gitbook.io/bhashini-apis/pipeline-search-call.md
+
+```
+> For the complete documentation index, see [llms.txt](https://dibd-bhashini.gitbook.io/bhashini-apis/llms.txt). Markdown versions of documentation pages are available by appending `.md` to page URLs; this page is available as [Markdown](https://dibd-bhashini.gitbook.io/bhashini-apis/pipeline-search-call.md).
+
+# Pipeline Search Call
+
+Currently, 4 pipeline IDs are available to used directly as follows:
+
+* IIT Madras Models: 660fa5bec7fb5b0328229016 \[ASR and TTS task types are available in config call for now]
+* IIT Bombay Models: 660f813c0413087224435d2c \[Translation task type are available in config call for now]
+* IIIT Hyderabad Models: 660f866443e53d4133f65317 \[Translation task type are available in config call for now]
+* Initial Pipeline Models: 64392f96daac500b55c543cd \[ASR, Translation, Transliteration and TTS task types are available in config call for now]
+```

@@ -1,0 +1,40 @@
+TITLE: 
+URL: https://dibd-bhashini.gitbook.io/bhashini-apis/optical-character-recognition-call/ocr-modalities-overview.md
+
+```
+> For the complete documentation index, see [llms.txt](https://dibd-bhashini.gitbook.io/bhashini-apis/llms.txt). Markdown versions of documentation pages are available by appending `.md` to page URLs; this page is available as [Markdown](https://dibd-bhashini.gitbook.io/bhashini-apis/optical-character-recognition-call/ocr-modalities-overview.md).
+
+# OCR Modalities Overview
+
+<details>
+
+<summary>Printed OCR</summary>
+
+This modality is optimized for processing printed documents, typically consisting of structured text in black ink on a white background. These documents are often plain and well-formatted, such as reports, books, or official records. The printed OCR modality is highly efficient at recognizing standard fonts and layouts, making it ideal for digitizing traditional printed materials. Sample image as below.
+
+&#x20;                                                 ![](/files/Sewkl0jy0b5hGwLebIHs)
+
+</details>
+
+<details>
+
+<summary>Scenic OCR</summary>
+
+Scenic OCR is designed to interpret text present in images that include natural or artificial scenes. These input images often combine visual elements such as landscapes, buildings, or objects with overlaid or embedded text. Scenic OCR is particularly useful for applications such as extracting text from signboards, advertisements, or product packaging, where the background and text are not standardized. Sample image as below.
+
+&#x20;                                                 ![](/files/TsPEdCvg72sn7CFtuZEj)
+
+</details>
+
+<details>
+
+<summary>Handwritten OCR</summary>
+
+This modality focuses on recognizing text from scanned images of handwritten documents. These inputs typically include variable writing styles, uneven spacing, and inconsistent text alignment. Handwritten OCR is essential for digitizing historical documents, handwritten forms, or personal notes. Advanced techniques in this modality aim to accommodate the diverse characteristics of handwriting to ensure accurate recognition. Sample image as below.
+
+&#x20;                                                   ![](/files/ixInxPDmd5lIkSMDVf8o)
+
+</details>
+
+Each modality addresses distinct challenges associated with input image types, enabling comprehensive OCR solutions for a wide range of use cases.
+```

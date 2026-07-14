@@ -1,13 +1,18 @@
 import os
+import json
+import time
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 from typing import List, Dict, Optional, Any
 from dotenv import load_dotenv
 from langchain_chroma import Chroma
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
+from langchain_core.documents import Document
+import numpy as np
+import pickle
 
 # Load environment variables
 load_dotenv()
@@ -15,48 +20,78 @@ load_dotenv()
 app = FastAPI(title="Bhashini Doc Assistant API")
 
 # Check vector database directory
-DB_DIR = "./chroma_db"
+DB_DIR = "./chroma_db_v3"
 if not os.path.exists(DB_DIR) or not os.listdir(DB_DIR):
     print(f"Warning: Vector store directory '{DB_DIR}' is empty or does not exist.")
     print("Please run 'python ingest.py' first to build the database.")
 
-# Helpers for embeddings and LLM
-def get_embeddings():
-    openai_key = os.getenv("OPENAI_API_KEY")
-    has_openai = bool(openai_key and openai_key != "your_openai_api_key_here")
-    
-    # Auto-detect dimension from existing chroma collection
-    db_dir = "./chroma_db"
-    if os.path.exists(db_dir) and os.listdir(db_dir):
-        try:
-            import chromadb
-            client = chromadb.PersistentClient(path=db_dir)
-            collection = client.get_collection("langchain")
-            peek = collection.peek(1)
-            if peek and "embeddings" in peek and len(peek["embeddings"]) > 0:
-                dim = len(peek["embeddings"][0])
-                if dim == 384:
-                    from langchain_community.embeddings import HuggingFaceEmbeddings
-                    return HuggingFaceEmbeddings(
-                        model_name="all-MiniLM-L6-v2",
-                        model_kwargs={'device': 'cpu'}
-                    )
-                elif dim == 1536:
-                    from langchain_openai import OpenAIEmbeddings
-                    return OpenAIEmbeddings(model="text-embedding-3-small")
-        except Exception as e:
-            print(f"Auto-detect embeddings dimension failed: {e}")
+parent_docs_path = "parent_docs_v3.json"
+parent_docs = {}
+if os.path.exists(parent_docs_path):
+    with open(parent_docs_path, "r", encoding="utf-8") as f:
+        parent_docs = json.load(f)
+else:
+    print(f"Warning: '{parent_docs_path}' is missing.")
 
-    if not has_openai:
+intent_routing_path = "greetings.json"
+intent_routes = {}
+if os.path.exists(intent_routing_path):
+    with open(intent_routing_path, "r", encoding="utf-8") as f:
+        intent_routes = json.load(f)
+else:
+    print(f"Warning: '{intent_routing_path}' is missing. Fast-path routing will be disabled.")
+
+# Initialize CrossEncoder for re-ranking
+print("--> Loading CrossEncoder for re-ranking...")
+try:
+    from sentence_transformers import CrossEncoder
+    cross_encoder = CrossEncoder('cross-encoder/ms-marco-MiniLM-L-6-v2', max_length=512)
+except ImportError:
+    print("Warning: sentence-transformers not found. Re-ranking will be skipped.")
+    cross_encoder = None
+
+# Initialize BM25 index from the same child chunks in ChromaDB
+print("--> Building BM25 index from ChromaDB child chunks...")
+bm25_index = None
+bm25_corpus_docs = []  # parallel list of Document objects matching BM25 corpus order
+try:
+    from rank_bm25 import BM25Okapi
+    # Load embeddings to open ChromaDB
+    from langchain_community.embeddings import HuggingFaceEmbeddings
+    _init_embeddings = HuggingFaceEmbeddings(
+        model_name="paraphrase-multilingual-MiniLM-L12-v2",
+        model_kwargs={'device': 'cpu'}
+    )
+    _init_vs = Chroma(persist_directory=DB_DIR, embedding_function=_init_embeddings)
+    # Get ALL documents from ChromaDB
+    _all_data = _init_vs.get(include=["documents", "metadatas"])
+    if _all_data and _all_data["documents"]:
+        # Build Document objects and tokenized corpus
+        _tokenized_corpus = []
+        for doc_text, doc_meta in zip(_all_data["documents"], _all_data["metadatas"]):
+            bm25_corpus_docs.append(Document(page_content=doc_text, metadata=doc_meta or {}))
+            _tokenized_corpus.append(doc_text.lower().split())
+        bm25_index = BM25Okapi(_tokenized_corpus)
+        print(f"    BM25 index built with {len(_tokenized_corpus)} chunks.")
+    else:
+        print("    Warning: ChromaDB returned no documents for BM25 indexing.")
+    del _init_vs, _init_embeddings, _all_data  # free memory
+except Exception as e:
+    print(f"    Warning: BM25 index creation failed: {e}")
+    bm25_index = None
+
+# Helpers for embeddings and LLM
+def get_embeddings(force_local=True):
+    openai_key = os.getenv("OPENAI_API_KEY")
+    if force_local or not openai_key or openai_key == "your_openai_api_key_here":
         from langchain_community.embeddings import HuggingFaceEmbeddings
         return HuggingFaceEmbeddings(
-            model_name="all-MiniLM-L6-v2",
+            model_name="paraphrase-multilingual-MiniLM-L12-v2",
             model_kwargs={'device': 'cpu'}
         )
     else:
         from langchain_openai import OpenAIEmbeddings
         return OpenAIEmbeddings(model="text-embedding-3-small")
-
 
 def get_llm(provider: str, model_name: str, temperature: float = 0.1):
     openai_key = os.getenv("OPENAI_API_KEY")
@@ -103,7 +138,6 @@ def get_llm(provider: str, model_name: str, temperature: float = 0.1):
         model = model_name if model_name else "llama3"
         return ChatOllama(model=model, temperature=temperature)
 
-
 # Request / Response Schemas
 class ChatMessage(BaseModel):
     role: str
@@ -112,7 +146,7 @@ class ChatMessage(BaseModel):
 class ChatRequest(BaseModel):
     message: str
     history: List[ChatMessage] = []
-    provider: str = "auto"  # "auto", "groq", "openai", "ollama"
+    provider: str = "auto"
     model: Optional[str] = None
     k: int = 4
     temperature: float = 0.1
@@ -153,41 +187,191 @@ def get_settings():
 
 @app.post("/api/chat", response_model=ChatResponse)
 async def chat_endpoint(req: ChatRequest):
+    # =============================================
+    # 0. INTENT ROUTING (Fast Path for casual talk)
+    # =============================================
+    msg_lower = req.message.strip().lower()
+    # Remove basic punctuation for matching
+    import re
+    msg_clean = re.sub(r'[^\w\s]', '', msg_lower)
+    word_count = len(msg_clean.split())
+    
+    # Only check short messages (e.g., under 15 words) to avoid false positives on long technical questions
+    if intent_routes and word_count < 15:
+        try:
+            from rapidfuzz import fuzz
+        except ImportError:
+            fuzz = None
+            print("Warning: rapidfuzz not installed. Falling back to exact match for intents.")
+            
+        for intent_name, intent_data in intent_routes.items():
+            for pattern in intent_data.get("patterns", []):
+                matched = False
+                if fuzz:
+                    if fuzz.ratio(msg_clean, pattern) >= 80:
+                        matched = True
+                    # Also check if it starts with the pattern + space, for phrases
+                    elif msg_clean.startswith(pattern + " "):
+                        matched = True
+                else:
+                    if msg_clean == pattern or msg_clean.startswith(pattern + " "):
+                        matched = True
+                        
+                if matched:
+                    print(f"FAST-PATH ROUTING: Matched intent '{intent_name}' with pattern '{pattern}'")
+                    async def fast_gen():
+                        yield f"data: {json.dumps({'answer': intent_data['response'], 'sources': []})}\n\n"
+                    return StreamingResponse(fast_gen(), media_type="text/event-stream")
+
+    # =============================================
+    # FULL RAG PIPELINE
+    # =============================================
     try:
         embeddings = get_embeddings()
         vectorstore = Chroma(persist_directory=DB_DIR, embedding_function=embeddings)
-        retriever = vectorstore.as_retriever(search_kwargs={"k": req.k})
+        # Fetch top 20 from vector search for RRF fusion
+        chroma_retriever = vectorstore.as_retriever(search_kwargs={"k": 20})
     except Exception as e:
         raise HTTPException(
             status_code=500,
             detail=f"Failed to initialize vector store: {str(e)}. Make sure ingestion was run."
         )
 
-    # 1. Retrieve relevant docs
+    # =============================================
+    # HYBRID RETRIEVAL: Vector + BM25 → RRF → CrossEncoder
+    # =============================================
+    start_time = time.time()
     try:
-        docs = retriever.invoke(req.message)
+        # --- Stage A: Vector similarity search (top 20) ---
+        vector_docs = chroma_retriever.invoke(req.message)
+        vec_time = time.time() - start_time
+
+        # --- Stage B: BM25 keyword search (top 20) ---
+        bm25_docs = []
+        if bm25_index and bm25_corpus_docs:
+            query_tokens = req.message.lower().split()
+            bm25_scores = bm25_index.get_scores(query_tokens)
+            # Get top 20 indices by BM25 score
+            top_bm25_indices = np.argsort(bm25_scores)[::-1][:20]
+            bm25_docs = [bm25_corpus_docs[i] for i in top_bm25_indices if bm25_scores[i] > 0]
+        bm25_time = time.time() - start_time - vec_time
+
+        # --- Stage C: RRF Fusion ---
+        RRF_K = 60  # standard RRF constant
+
+        # Build rank maps: doc content -> rank (1-indexed)
+        vec_rank_map = {}
+        for rank, doc in enumerate(vector_docs, start=1):
+            key = doc.page_content
+            if key not in vec_rank_map:
+                vec_rank_map[key] = rank
+
+        bm25_rank_map = {}
+        for rank, doc in enumerate(bm25_docs, start=1):
+            key = doc.page_content
+            if key not in bm25_rank_map:
+                bm25_rank_map[key] = rank
+
+        # Collect all unique candidate docs
+        all_candidates = {}  # content -> Document
+        for doc in vector_docs:
+            all_candidates[doc.page_content] = doc
+        for doc in bm25_docs:
+            if doc.page_content not in all_candidates:
+                all_candidates[doc.page_content] = doc
+
+        # Compute RRF scores
+        rrf_scored = []
+        for content, doc in all_candidates.items():
+            vec_rank = vec_rank_map.get(content, None)
+            bm25_rank = bm25_rank_map.get(content, None)
+            score = 0.0
+            if vec_rank is not None:
+                score += 1.0 / (RRF_K + vec_rank)
+            if bm25_rank is not None:
+                score += 1.0 / (RRF_K + bm25_rank)
+            rrf_scored.append((score, doc))
+
+        # Sort by RRF score descending, take top 15 for cross-encoder
+        rrf_scored.sort(key=lambda x: x[0], reverse=True)
+        rrf_top = [doc for score, doc in rrf_scored[:15]]
+        rrf_time = time.time() - start_time - vec_time - bm25_time
+
+        # --- Diagnostic logging ---
+        print(f"\n{'='*60}")
+        print(f"RETRIEVAL DIAGNOSTICS for: \"{req.message[:60]}...\"")
+        print(f"{'='*60}")
+        print(f"  Vector search: {len(vector_docs)} results in {vec_time:.3f}s")
+        print(f"  BM25 search:   {len(bm25_docs)} results in {bm25_time:.3f}s")
+        print(f"  RRF candidates: {len(all_candidates)} unique, top 15 selected")
+
+        # Log top 5 from each method for comparison
+        print(f"\n  --- Vector-only Top 5 ---")
+        for i, doc in enumerate(vector_docs[:5]):
+            snippet = doc.page_content[:80].replace('\n', ' ')
+            print(f"    V{i+1}: {snippet}...")
+        print(f"\n  --- BM25-only Top 5 ---")
+        for i, doc in enumerate(bm25_docs[:5]):
+            snippet = doc.page_content[:80].replace('\n', ' ')
+            print(f"    B{i+1}: {snippet}...")
+        print(f"\n  --- RRF-fused Top 5 (before cross-encoder) ---")
+        for i, (score, doc) in enumerate(rrf_scored[:5]):
+            snippet = doc.page_content[:80].replace('\n', ' ')
+            in_vec = "V" if doc.page_content in vec_rank_map else "-"
+            in_bm25 = "B" if doc.page_content in bm25_rank_map else "-"
+            print(f"    R{i+1} [{in_vec}{in_bm25}] score={score:.5f}: {snippet}...")
+
+        # --- Stage D: CrossEncoder re-ranking on RRF top 15 ---
+        if cross_encoder and rrf_top:
+            pairs = [[req.message, doc.page_content] for doc in rrf_top]
+            ce_scores = cross_encoder.predict(pairs)
+            ce_scored = list(zip(ce_scores, rrf_top))
+            ce_scored.sort(key=lambda x: x[0], reverse=True)
+            child_docs = [doc for score, doc in ce_scored[:req.k]]
+            print(f"\n  --- CrossEncoder re-ranked Top {req.k} (final) ---")
+            for i, (score, doc) in enumerate(ce_scored[:req.k]):
+                snippet = doc.page_content[:80].replace('\n', ' ')
+                print(f"    CE{i+1} score={score:.4f}: {snippet}...")
+        else:
+            child_docs = rrf_top[:req.k]
+
+        total_retrieval_time = time.time() - start_time
+        print(f"\n  Total retrieval latency: {total_retrieval_time:.3f}s")
+        print(f"{'='*60}\n")
+
+        # --- Stage E: Bypass Parent Chunks (Feed Dense Child Chunks to LLM) ---
+        # Parent chunks were too large (avg 36k chars), causing 'lost in the middle' syndrome.
+        # We now pass the highly-specific child chunks directly to the LLM.
+        parent_docs_retrieved = child_docs
+
     except Exception as e:
         raise HTTPException(
             status_code=500,
-            detail=f"Error during vector retrieval: {str(e)}"
+            detail=f"Error during retrieval: {str(e)}"
         )
 
     # Format retrieved docs for model context
     formatted_context_list = []
     sources = []
-    for idx, doc in enumerate(docs):
+    for idx, doc in enumerate(parent_docs_retrieved):
         topic = doc.metadata.get("topic", "General")
         source_pages = doc.metadata.get("source", "Unknown")
-        segment_name = doc.metadata.get("segment_name", "Unknown")
+        
+        headers = []
+        for h in ["Header 1", "Header 2", "Header 3"]:
+            if h in doc.metadata:
+                headers.append(doc.metadata[h])
+        header_str = " > ".join(headers) if headers else doc.metadata.get("segment_name", "Unknown")
+        
         content = doc.page_content.strip()
         
         formatted_context_list.append(
-            f"--- Document segment {idx+1} (Topic: {topic} | Pages: {source_pages}) ---\n{content}"
+            f"--- Document segment {idx+1} (Topic: {topic} | Path: {header_str} | Pages: {source_pages}) ---\n{content}"
         )
         sources.append(SourceDoc(
             topic=topic,
             source=source_pages,
-            segment_name=segment_name,
+            segment_name=header_str,
             content=content
         ))
     
@@ -202,8 +386,34 @@ async def chat_endpoint(req: ChatRequest):
     # Define prompt template
     prompt_template = """You are a highly helpful and precise technical support assistant for Bhashini APIs.
 Use the following retrieved Bhashini API documentation context to answer the user's question.
-If the context does not contain the answer, say "I don't know based on the provided documentation." Do not try to make up answers.
+If the exact answer isn't fully explicitly stated but can be logically inferred from the context, provide your best reasoned answer based on the context. If it's completely missing, then say you don't know based on the provided docs.
 Keep technical instructions, endpoints, headers, and code payloads exact.
+IMPORTANT: Always format any lists, models, or languages as bullet points using the '-' character for readability.
+
+Note: Bhashini follows the ISO-639 series for language codes. For your reference, here are common Indic ISO-639 language codes supported:
+- Assamese: as
+- Bengali: bn
+- Bodo: brx
+- Dogri: doi
+- English: en
+- Gujarati: gu
+- Hindi: hi
+- Kannada: kn
+- Kashmiri: ks
+- Konkani: gom
+- Maithili: mai
+- Malayalam: ml
+- Manipuri: mni
+- Marathi: mr
+- Nepali: ne
+- Odia: or
+- Punjabi: pa
+- Sanskrit: sa
+- Santali: sat
+- Sindhi: sd
+- Tamil: ta
+- Telugu: te
+- Urdu: ur
 
 Retrieved Context:
 {context}
@@ -230,25 +440,25 @@ Answer:"""
     # Run chain
     chain = prompt | llm | StrOutputParser()
     
-    try:
-        answer = await chain.ainvoke({
-            "context": context_str,
-            "chat_history": history_str,
-            "input": req.message
-        })
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Error generating answer: {str(e)}"
-        )
-
-    return ChatResponse(answer=answer, sources=sources)
+    async def rag_gen():
+        # First send the sources
+        sources_dict = [s.dict() for s in sources]
+        yield f"data: {json.dumps({'sources': sources_dict})}\n\n"
+        
+        try:
+            async for chunk in chain.astream({
+                "context": context_str,
+                "chat_history": history_str,
+                "input": req.message
+            }):
+                yield f"data: {json.dumps({'chunk': chunk})}\n\n"
+        except Exception as e:
+            yield f"data: {json.dumps({'error': str(e)})}\n\n"
+            
+    return StreamingResponse(rag_gen(), media_type="text/event-stream")
 
 # Serve Frontend static files
-# Make sure static directory exists
 os.makedirs("static", exist_ok=True)
-
-# Mount the static files directory at "/" root
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 @app.get("/")
@@ -256,10 +466,8 @@ def read_index():
     index_path = os.path.join("static", "index.html")
     if os.path.exists(index_path):
         return FileResponse(index_path)
-    return {"message": "Bhashini Chat Bot API is running. Please create static/index.html to view the Web UI."}
-
+    return {"message": "Bhashini Chat Bot API is running."}
 
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("app:app", host="127.0.0.1", port=8000, reload=True)
-

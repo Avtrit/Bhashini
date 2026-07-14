@@ -1,0 +1,47 @@
+TITLE: 
+URL: https://dibd-bhashini.gitbook.io/bhashini-apis/text-language-detection-compute-call/response-payload.md
+
+```
+> For the complete documentation index, see [llms.txt](https://dibd-bhashini.gitbook.io/bhashini-apis/llms.txt). Markdown versions of documentation pages are available by appending `.md` to page URLs; this page is available as [Markdown](https://dibd-bhashini.gitbook.io/bhashini-apis/text-language-detection-compute-call/response-payload.md).
+
+# Response Payload
+
+**Complete payload**
+
+<details>
+
+<summary>Text language Detection response</summary>
+
+{% code lineNumbers="true" %}
+
+```json
+{
+    "pipelineResponse": [
+        {
+            "taskType": "txt-lang-detection",
+            "config": null,
+            "output": [
+                {
+                    "source": "INPUT_TEXT",
+                    "langPrediction": [
+                        {
+                            "langCode": "LANGUAGE_CODE",
+                            "scriptCode": "SCRIPT_CODE",
+                            "langScore": "LANGUAGE_SCORE"
+                        }
+                    ]
+                }
+            ],
+            "audio": null
+        }
+    ]
+}
+
+```
+
+{% endcode %}
+
+</details>
+
+The above JSON Response shows the output of the Text language detection task requested by the integrator in that order.&#x20;
+```

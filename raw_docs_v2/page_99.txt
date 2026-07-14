@@ -1,0 +1,8 @@
+TITLE: 
+URL: https://dibd-bhashini.gitbook.io/bhashini-apis/possible-errors.md
+
+```
+> For the complete documentation index, see [llms.txt](https://dibd-bhashini.gitbook.io/bhashini-apis/llms.txt). Markdown versions of documentation pages are available by appending `.md` to page URLs; this page is available as [Markdown](https://dibd-bhashini.gitbook.io/bhashini-apis/possible-errors.md).
+
+# Possible Errors
+```

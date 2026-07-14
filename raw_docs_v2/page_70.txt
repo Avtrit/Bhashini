@@ -1,0 +1,24 @@
+TITLE: 
+URL: https://dibd-bhashini.gitbook.io/bhashini-apis/pre-requisites-and-onboarding.md
+
+```
+> For the complete documentation index, see [llms.txt](https://dibd-bhashini.gitbook.io/bhashini-apis/llms.txt). Markdown versions of documentation pages are available by appending `.md` to page URLs; this page is available as [Markdown](https://dibd-bhashini.gitbook.io/bhashini-apis/pre-requisites-and-onboarding.md).
+
+# Pre-requisites and Onboarding
+
+## Account Creation
+
+Integrator shall onboard themselves on Bhashini via the link below:\
+\
+Registration: <https://dashboard.bhashini.co.in/user/register>
+
+Once an Integrator reaches the Integrator Registration Page, Integrator has to fill the required details as shown below:
+
+<figure><img src="/files/ndikaULA9tQBh5pyOefY" alt=""><figcaption></figcaption></figure>
+
+{% hint style="info" %}
+Please check the spam folder for authentication email too.
+{% endhint %}
+
+Users will be able to view their USER ID, API Keys once registered and the registration of the account is approved by DIBD team.
+```

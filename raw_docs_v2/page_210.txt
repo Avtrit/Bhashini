@@ -1,0 +1,66 @@
+TITLE: 
+URL: https://dibd-bhashini.gitbook.io/bhashini-apis/available-models-for-usage.md
+
+```
+> For the complete documentation index, see [llms.txt](https://dibd-bhashini.gitbook.io/bhashini-apis/llms.txt). Markdown versions of documentation pages are available by appending `.md` to page URLs; this page is available as [Markdown](https://dibd-bhashini.gitbook.io/bhashini-apis/available-models-for-usage.md).
+
+# Available Models for usage
+
+The list below consists of Service ID's to be utilized, each Service ID helps connect with a specific model via the REST APIs of Bhashini. The Service ID's, task type supported by it (such as ASR, Translation, TTS, etc) and the languages supported by it are listed below.
+
+## ASR
+
+<table><thead><tr><th width="99">Sl. No</th><th>Service ID</th><th>Language(s) Supported</th><th>Model Provider</th></tr></thead><tbody><tr><td>1</td><td>bhashini/iitm/asr-dravidian--gpu--t4</td><td>Telugu, Kannada, Malayalam, Tamil</td><td>IIT Madras</td></tr><tr><td>2</td><td>ai4bharat/conformer-hi-gpu--t4</td><td>Hindi</td><td>AI4Bharat</td></tr><tr><td>3</td><td>ai4bharat/conformer-multilingual-dravidian-gpu--t4</td><td>Kannada, Malayalam, Tamil, Telugu</td><td>AI4Bharat</td></tr><tr><td>4</td><td>ai4bharat/conformer-multilingual-indo_aryan-gpu--t4</td><td>Hindi, Bengali, Marathi, Urdu, Odia, Punjabi, Gujarati, Sanskrit</td><td>AI4Bharat</td></tr><tr><td>5</td><td>ai4bharat/whisper-medium-en--gpu--t4</td><td>English</td><td>AI4Bharat</td></tr><tr><td>6</td><td>bhashini/ai4bharat/conformer-multilingual-asr</td><td>Assamese, Bengali, Bodo, Dogri, Gujarati, Hindi, Kannada, Kashmir, Goan Konkani, Maithili, Malayalam, Manipuri, Marathi, Nepali, Odia, Punjabi, Sanskrit, Santali, Sindhi, Tamil, Telugu, Urdu</td><td>AI4Bharat</td></tr><tr><td>7</td><td>bhashini/iitm/asr-indoaryan--gpu--t4</td><td>Gujarati, Odia, Hindi, Marathi, Punjabi, Bengali</td><td>IIT Madras</td></tr><tr><td>8</td><td>bhashini/iitm/asr-misc--gpu--t4</td><td>Bhojpuri, Urdu</td><td>IIT Madras</td></tr><tr><td>9</td><td>bhashini/iisc/asr-mai-t4</td><td>Maithili</td><td>IISC</td></tr><tr><td>10</td><td>bhashini/iisc/asr-bho-t4</td><td>Bhojpuri</td><td>IISC</td></tr></tbody></table>
+
+## Translation
+
+<table><thead><tr><th width="67">Sl. No</th><th width="165">Service ID</th><th width="136">Source Language(s) Supported</th><th width="135">Target Language(s) Supported</th><th>Model Provider</th></tr></thead><tbody><tr><td>1</td><td>bhashini/iiith/nmt-all</td><td>Hindi, English, Assamese, Awadhi, Bengali, Bhojpuri, Braj, Bodo, Dogri, Konkani, Gondi, Gujarati, Hinglish, Ho, Kannada, Kashmiri, Khasi, Mizo, Maithili, Magahi, Malayalam, Marathi, Manipuri, Nepali, Oriya, Punjabi, Sanskrit, Santali, Sinhala, Sindhi, Tamil, Tulu, Telugu, Urdu, Kangri, Kashmiri</td><td>Hindi, English, Assamese, Awadhi, Bengali, Bhojpuri, Braj, Bodo, Dogri, Konkani, Gondi, Gujarati, Hinglish, Ho, Kannada, Kashmiri, Khasi, Mizo, Maithili, Magahi, Malayalam, Marathi, Manipuri, Nepali, Oriya, Punjabi, Sanskrit, Santali, Sinhala, Sindhi, Tamil, Tulu, Telugu, Urdu, Kangri, Kashmiri</td><td>IIIT Hyderabad</td></tr><tr><td>2</td><td>ai4bharat/indictrans-v2-all-gpu--t4</td><td>English, Goan Konkani, Gujarati, Sanskrit, Telugu, Marathi, Hindi, Odia, Manipuri,  Malayalam, Assamese, Dogri, Santali, Tamil, Sindhi, Bengali, Kashmiri, Kannada, Nepali</td><td>English, Goan Konkani, Gujarati, Sanskrit, Telugu, Marathi, Hindi, Odia, Manipuri, Malayalam, Assamese, Dogri, Santali, Tamil, Sindhi, Bengali, Kashmiri, Kannada, Nepali</td><td>AI4Bharat</td></tr><tr><td>3</td><td>Bhashini/IIITH/Trans/V1</td><td>Hindi, English, Telugu, Odia, Gujarati, Urdu,</td><td>Punjabi, Hindi, English, Telugu, Urdu, Gujarati, Odia, Sindhi, Dogri, Kashmiri</td><td>IIIT Hyderabad</td></tr><tr><td>4</td><td>iitb/trilingual-en_hi_mr-v1-gpu--t4</td><td>English, Assamese, Marathi, Hindi</td><td>Assamese, Hindi, Bodo, Nepali, English, Marathi, Maithili, Goan Konkani</td><td>IIT Bombay</td></tr><tr><td>5</td><td>bhashini/aukbc/disco-nmt</td><td>Malayalam, Hindi, Tamil</td><td>Malayalam, Hindi, Tamil</td><td>AUKBC</td></tr><tr><td>6</td><td>bhashini/cdac-noida/nmt</td><td>English, Hindi, Tamil, Odia , Bengali</td><td>English, Hindi, Tamil, Odia , Bengali</td><td>CDAC-Noida</td></tr><tr><td>7</td><td>bhashini/cdac-pune/nmt</td><td>English, Kannada, Gujarati,Malayalam</td><td>English, Kannada, Gujarati, Malayalam</td><td>CDAC-Pune</td></tr><tr><td>8</td><td>bhashini/ai4bharat/indictrans-v3</td><td>Assamese, Bengali, English, Gujarati, Hindi, Kannada, Malayalam, Marathi, Nepali, Odia, Punjabi, Sanskrit, Tamil, Telugu, Urdu</td><td>Assamese, Bengali, English, Gujarati, Hindi, Kannada, Malayalam, Marathi, Nepali, Odia, Punjabi, Sanskrit, Tamil, Telugu, Urdu</td><td>AI4Bharat</td></tr><tr><td>9</td><td>bhashini/iitkhg/nmt</td><td>Hindi</td><td>Sanskrit</td><td>IIT Kharagpur</td></tr></tbody></table>
+
+## Transliteration
+
+<table><thead><tr><th width="90">Sl. No</th><th>Service ID</th><th>Source Language(s) Supported</th><th>Target Language(s) Supported</th><th>Model Provider</th></tr></thead><tbody><tr><td>1</td><td>ai4bharat/indicxlit--cpu-fsv2</td><td>English, Goan Konkani, Gujarati, Sanskrit, Telugu, Marathi, Hindi, Odia, Manipuri, Malayalam, Assamese, Dogri, Santali, Tamil, Sindhi, Bengali, Kashmiri, Kannada, Nepali, Punjabi, Maithili,  Urdu, Sinhala, Bodo,</td><td>English, Goan Konkani, Gujarati, Sanskrit, Telugu, Marathi, Hindi, Odia, Manipuri, Malayalam, Assamese, Dogri, Santali, Tamil, Sindhi, Bengali, Kashmiri, Kannada, Nepali, Punjabi, Maithili, Urdu, Sinhala,  Bodo</td><td>AI4Bharat</td></tr></tbody></table>
+
+## TTS
+
+<table><thead><tr><th width="86">Sl. No</th><th>Service ID</th><th>Language(s) Supported</th><th>Model Provider</th></tr></thead><tbody><tr><td>1</td><td>Bhashini/IITM/TTS</td><td>Assamese, Bengali, Bodo, Dogri, English, Gujarati, Hindi, Kannada, Goan Konkani, Maithili, Malayalam, Manipuri, Marathi, Nepali, Odia, Punjabi, Rajasthani, Sanskrit, Tamil, Telugu, Urdu, Santali (Devanagari Script), Sindhi(Devanagari Script), Kashmiri(Devanagari Script)</td><td>IIT Madras</td></tr><tr><td>2</td><td>ai4bharat/indic-tts-coqui-dravidian-gpu--t4</td><td>Malayalam, Kannada, Tamil, Telugu</td><td>AI4Bharat</td></tr><tr><td>3</td><td>ai4bharat/indic-tts-coqui-indo_aryan-gpu--t4</td><td>Hindi, Marathi, Assamese, Bengali, Gujarat, Odia, Rajasthani, Punjabi</td><td>AI4Bharat</td></tr><tr><td>4</td><td>ai4bharat/indic-tts-coqui-misc-gpu--t4</td><td>English, Manipuri, Bodo</td><td>AI4Bharat</td></tr><tr><td>5</td><td>Bhashini/IISC/TTS</td><td>Kannada, Telugu, English, Hindi, Marathi, Bengali, Gujarati, Maithili, Bhojpuri, Chhattisgarhi, Magahi</td><td>IISC (SYSPIN)</td></tr></tbody></table>
+
+## Audio Language Detection
+
+<table><thead><tr><th width="95">Sl. No</th><th>Service ID</th><th>Language(s) Supported</th><th>Model Provider</th></tr></thead><tbody><tr><td>1</td><td>bhashini/iitmandi/audio-lang-detection/gpu</td><td>Assamese, Bengali, English, Hindi, Kannada, Gujarati, Malayalam, Marathi, Odia, Punjabi, Tamil, Telugu</td><td>IIT Mandi</td></tr><tr><td>2</td><td>bhashini/ald</td><td>Assamese, Bengali, English, Hindi, Kannada, Gujarati, Malayalam, Marathi, Odia, Punjabi, Tamil, Telugu</td><td>-</td></tr></tbody></table>
+
+## Text Language Detection
+
+<table><thead><tr><th width="93">Sl. No</th><th>Service ID</th><th>Language(s) Supported</th><th>Model Provider</th></tr></thead><tbody><tr><td>1</td><td>bhashini/indic-lang-detection-all</td><td>Assamese, Bengali, Bodo, Dogri, English, Gujarati, Hindi, Kannada, Kashmiri, Konkani, Maithili, Malayalam, Manipuri, Marathi, Nepali, Oriya, Punjabi, Sanskrit, Santali, Sindhi, Tamil, Telugu, Urdu</td><td>AI4Bharat</td></tr><tr><td>2</td><td>bhashini/iiiith/indic-lang-detection-all</td><td>Assamese, Bengali, English, Gujarati, Hindi, Kannada, Malayalam, Manipuri, Marathi, Oriya, Punjabi, Tamil, Telugu, Urdu</td><td>IIIT Hyderabad</td></tr><tr><td>3</td><td>bhashini/indic/tld</td><td>Assamese(bng script), Bodo, Bangla, Dogri, English, Gujarati, Hindi, Kannada, Kashmiri, Konkani, Maithili, Malayalam, Manipuri, Marathi, Nepali, Odia, Punjabi, Sanskrit, Santali, Sindhi, Tamil, Telugu, Urdu</td><td>-</td></tr></tbody></table>
+
+## Named Entity Recognition
+
+<table><thead><tr><th width="94">Sl. No</th><th>Service ID</th><th>Language(s) Supported</th><th>Model Provider</th></tr></thead><tbody><tr><td>1</td><td>bhashini/iiith/ner</td><td>Hindi, Urdu, Odia, Telugu</td><td>IIIT Hyderabad</td></tr><tr><td>2</td><td>bhashini/ai4bharat/indic-ner</td><td>Assamese, Bengali, Gujarati, Hindi, Kannada, Malayalam, Telugu, Marathi, Oriya, Punjabi, Tamil</td><td>AI4Bharat</td></tr><tr><td>3</td><td>bhashini/aukbc/ner</td><td>Hindi, Bengali, Marathi, Punjabi, Kannada, Malayalam, Tamil, English</td><td>AUKBC</td></tr></tbody></table>
+
+## OCR
+
+<table><thead><tr><th width="90">Sl. No</th><th>Service ID</th><th>Language(s) Supported</th><th>Modality</th><th>Model Provider</th></tr></thead><tbody><tr><td>1</td><td>bhashini/iiith-ocr-sceneText-all</td><td>Assamese, Bengali, Gujarati, Hindi, Kannada, Malayalam, Manipuri, Marathi, Oriya, Punjabi, Tamil, Telugu, Urdu</td><td>Scene Text</td><td>IIIT Hyderabad</td></tr><tr><td>2</td><td>bhashini/iiith/ocr-hw-bhaasha</td><td>Bengali, Hindi, Malayalam, Marathi, Punjabi, Telugu, Kannada, Tamil</td><td>Handwritten</td><td>IIIT Hyderabad</td></tr><tr><td>3</td><td>bhashini/iiith-bhasha-ocr</td><td>Assamese, Bengali, Bodo, Dogri, English, Gujarati, Hindi, Kannada, Kashmiri, Konkani, Maithali, Nepali, Malayalam, Manipuri, Marathi, Oriya, Punjabi, Sanskrit, Santali, Sindhi, Tamil, Telugu</td><td>Printed Text</td><td>IIIT Hyderabad</td></tr></tbody></table>
+
+## Speaker Enrollment & Verification
+
+<table><thead><tr><th width="86">SI.No</th><th width="205">Service ID</th><th>Language(s) Supported</th><th>Model Provider</th></tr></thead><tbody><tr><td>1</td><td>bhashini/iitdharwad/speaker-enrollment</td><td> All Languages</td><td>IIT Dharwad </td></tr><tr><td>2</td><td>bhashini/iitdharwad/speaker-verification</td><td>All Languages</td><td>IIT Dharwad</td></tr></tbody></table>
+
+## Speaker Diarization
+
+<table><thead><tr><th width="86">SI.No</th><th width="221">Service ID</th><th width="204">Language(s) Supported</th><th>Model Provider</th></tr></thead><tbody><tr><td>1</td><td>bhashini/iisc/speaker-diarization</td><td>All Languages</td><td>IISC</td></tr><tr><td>2</td><td>bhashini/speaker-diarization</td><td>All Languages</td><td>Open Source</td></tr></tbody></table>
+
+## Language Diarization
+
+<table><thead><tr><th width="84">S.No</th><th width="221">Service ID</th><th>Language(s) Supported</th><th>Model Provider</th></tr></thead><tbody><tr><td>1</td><td>bhashini/nitk/language-diarization</td><td>All Languages</td><td>NITK</td></tr></tbody></table>
+
+## Voice Cloning
+
+<table><thead><tr><th width="79">S.No</th><th width="236.6666259765625">Service ID</th><th>Language(s) Supported</th><th>Model Provider</th></tr></thead><tbody><tr><td>1</td><td>bhashini/ai4b/indicf5-tts</td><td>Assamese, Bengali, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, Telugu.</td><td>AI4Bharat</td></tr></tbody></table>
+
+## Lip Sync
+
+<table><thead><tr><th width="78.99996948242188">S.No</th><th width="201.33331298828125">Service ID</th><th>Language(s) Supported</th><th>Model Provider</th></tr></thead><tbody><tr><td>1</td><td>bhashini/iitm/lip-sync</td><td>All Languages</td><td>IIT Madras</td></tr></tbody></table>
+
+## KWS (Key-Word Spotting)
+
+<table><thead><tr><th width="79">S.No</th><th width="194.33331298828125">Service ID</th><th>Language(s) Supported</th><th>Model Provider</th></tr></thead><tbody><tr><td>1</td><td>bhashini/iitg/kws</td><td>Bengali, Manipuri, Mizo</td><td>IIT Guwahati</td></tr></tbody></table>
+```

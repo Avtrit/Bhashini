@@ -1,0 +1,18 @@
+TITLE: Appendix | Bhashini APIs
+URL: https://dibd-bhashini.gitbook.io/bhashini-apis/appendix#full-forms
+
+For the complete documentation index, see llms.txt. This page is also available as Markdown.
+
+### Full Forms
+
+ULCA: Universal Language Contribution APIs
+
+ASR: Automatic Speech Recognition
+
+NMT: Neural Machine Translation
+
+TTS: Text to Speech
+
+PreviousWebSocket ASR API
+
+Last updated 2 years ago
